@@ -174,7 +174,7 @@ def test_sqlite_coincide_con_el_csv(db, csv):
 
 def test_franjas_de_los_turnos_guardados(db):
     t = pd.read_sql("SELECT fecha_consulta, hora, franja FROM turnos", db)
-    finde = pd.to_datetime(t["fecha_consulta"]).dt.dayofweek >= 5
+    finde = pd.to_datetime(t["fecha_consulta"]).dt.day_of_week >= 5
     ninguno(t[finde & (t["franja"] != "finde")], "turnos de fin de semana mal clasificados")
     valle = t[~finde & (t["franja"] == "valle")]
     ninguno(valle[~valle["hora"].between("06:00", "16:59")], "turnos de valle fuera de horario")

@@ -85,7 +85,7 @@ def asignar_franjas(t):
     t["hora"] = t["inicio_dt"].dt.strftime("%H:%M")
     hora_num = t["inicio_dt"].dt.hour + t["inicio_dt"].dt.minute / 60
     hora_num = hora_num.where(hora_num >= 6, hora_num + 24)      # madrugada = noche anterior
-    finde = pd.to_datetime(t["fecha_consulta"]).dt.dayofweek >= 5
+    finde = pd.to_datetime(t["fecha_consulta"]).dt.day_of_week >= 5
     t["franja"] = "valle"
     t.loc[(~finde) & (hora_num >= HORA_PICO), "franja"] = "pico"
     t.loc[finde, "franja"] = "finde"
