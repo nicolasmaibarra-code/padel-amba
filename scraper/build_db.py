@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
 GEO = ROOT / "data" / "geo" / "departamentos_amba.geojson"
 PADEL = "7"
+HORA_PICO = 17   # desde esta hora, de lunes a viernes, es "pico" (ver README: el salto de precio empieza 16-17 h)
 
 CONURBANO_24 = {
     "Almirante Brown", "Avellaneda", "Berazategui", "Esteban Echeverría", "Ezeiza",
@@ -89,7 +90,7 @@ def main():
     fecha_dt = pd.to_datetime(t["fecha_consulta"])
     t["finde"] = fecha_dt.dt.dayofweek >= 5
     t["franja"] = "valle"
-    t.loc[(~t["finde"]) & (hora_num >= 18), "franja"] = "pico"
+    t.loc[(~t["finde"]) & (hora_num >= HORA_PICO), "franja"] = "pico"
     t.loc[t["finde"], "franja"] = "finde"
     t = t[(t["precio"] > 1000) & (t["precio"] < 1_000_000)]       # descarta valores absurdos
 
@@ -116,6 +117,8 @@ def main():
         p90_pico = tc.loc[(tc["duracion"] == 90) & (tc["franja"] == "pico"), "precio"].tolist()
         p90_valle = tc.loc[(tc["duracion"] == 90) & (tc["franja"] == "valle"), "precio"].tolist()
         p90_finde = tc.loc[(tc["duracion"] == 90) & (tc["franja"] == "finde"), "precio"].tolist()
+        fr = {(d, f): tc.loc[(tc["duracion"] == d) & (tc["franja"] == f), "precio"].tolist()
+              for d in (60, 90) for f in ("valle", "pico", "finde")}
         filas.append({
             "club_id": cid,
             "nombre": " ".join(c["name"].split()),
@@ -134,6 +137,9 @@ def main():
             "precio_90_pico": q(p90_pico, statistics.median),
             "precio_90_valle": q(p90_valle, statistics.median),
             "precio_90_finde": q(p90_finde, statistics.median),
+            "precio_60_valle": q(fr[(60, "valle")], statistics.median),
+            "precio_60_pico": q(fr[(60, "pico")], statistics.median),
+            "precio_60_finde": q(fr[(60, "finde")], statistics.median),
             "canchas_con_turnos": int(canchas_padel.shape[0]),
             "canchas_cubiertas": int(canchas_padel["cubierta"].sum()) if len(canchas_padel) else 0,
             "turnos_muestra": int(len(tc)),
@@ -144,7 +150,8 @@ def main():
         })
     clubes = pd.DataFrame(filas).sort_values(["area", "partido", "nombre"]).reset_index(drop=True)
     for col in ["precio_60", "precio_60_min", "precio_60_max", "precio_90", "precio_90_min",
-                "precio_90_max", "precio_90_pico", "precio_90_valle", "precio_90_finde", "cordon"]:
+                "precio_90_max", "precio_90_pico", "precio_90_valle", "precio_90_finde",
+                "precio_60_valle", "precio_60_pico", "precio_60_finde", "cordon"]:
         clubes[col] = clubes[col].astype("Int64")
 
     # canchas
@@ -154,8 +161,21 @@ def main():
     turnos_out = (t[["club_id", "court_id", "fecha_consulta", "inicio", "hora", "duracion",
                      "precio", "franja"]].merge(clubes[["club_id"]], on="club_id"))
 
-    # ---------------- salidas ----------------
+    # ---------------- histórico: una foto por relevamiento ----------------
     data = ROOT / "data"
+    fecha_rel = meta["scraped_at"][:10]
+    hist_dir = data / "historico"
+    hist_dir.mkdir(exist_ok=True)
+    foto = clubes[["club_id", "nombre", "partido", "comuna", "area", "precio_60", "precio_90",
+                   "precio_90_valle", "precio_90_pico", "precio_90_finde", "turnos_muestra"]].copy()
+    foto.insert(0, "fecha_relevamiento", fecha_rel)
+    foto.to_csv(hist_dir / f"clubes_{fecha_rel}.csv", index=False, encoding="utf-8-sig")
+    historico = pd.concat([pd.read_csv(f, dtype={"club_id": str}) for f in sorted(hist_dir.glob("clubes_*.csv"))],
+                          ignore_index=True)
+    serie = (historico[historico["area"].isin(["CABA", "Conurbano"])]
+             .groupby(["fecha_relevamiento", "area"])["precio_90"].median().round().unstack())
+
+    # ---------------- salidas ----------------
     db = data / "padel_amba.sqlite"
     if db.exists():
         db.unlink()
@@ -166,8 +186,11 @@ def main():
         pd.DataFrame([{"fuente": "ATC Sports (atcsports.com.ar), API pública v3",
                        "scraped_at": meta["scraped_at"],
                        "fechas_muestreadas": ", ".join(sorted(t["fecha_consulta"].unique())),
-                       "nota": "Precios = mediana de los turnos libres publicados en las fechas muestreadas."}]
+                       "nota": ("Precios = mediana de los turnos libres publicados en las fechas muestreadas. "
+                                f"Valle: lun-vie antes de las {HORA_PICO} h. Pico: lun-vie desde las {HORA_PICO} h. "
+                                "Finde: sábado y domingo.")}]
                      ).to_sql("metadata", con, index=False)
+        historico.to_sql("historico", con, index=False)
         con.execute("CREATE INDEX ix_turnos_club ON turnos(club_id)")
         con.execute("CREATE INDEX ix_canchas_club ON canchas(club_id)")
     clubes.drop(columns=["logo_url"]).to_csv(data / "clubes_padel_amba.csv", index=False, encoding="utf-8-sig")
@@ -209,6 +232,9 @@ def main():
         "scraped_at": meta["scraped_at"],
         "fechas": sorted(t["fecha_consulta"].unique().tolist()),
         "clubes": int(len(web)),
+        "hora_pico": HORA_PICO,
+        "relevamientos": [{"fecha": f, **{k: (None if pd.isna(v) else int(v)) for k, v in r.items()}}
+                          for f, r in serie.iterrows()],
     }, ensure_ascii=False))
 
     print(clubes["area"].value_counts().to_string())

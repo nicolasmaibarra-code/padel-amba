@@ -38,15 +38,18 @@ scraper/
 | `lat`, `lng` | Coordenadas publicadas por el club |
 | `precio_60`, `precio_90` | **Mediana** del precio de los turnos libres de 60 y 90 min (ARS, por turno) |
 | `precio_60_min/max`, `precio_90_min/max` | Mínimo y máximo observados |
-| `precio_90_valle` | Mediana 90 min, lunes a viernes antes de las 18 h |
-| `precio_90_pico` | Mediana 90 min, lunes a viernes desde las 18 h |
-| `precio_90_finde` | Mediana 90 min, sábado |
+| `precio_60_valle`, `precio_90_valle` | Mediana en **valle**: lunes a viernes, turnos que empiezan antes de las 17 h |
+| `precio_60_pico`, `precio_90_pico` | Mediana en **pico**: lunes a viernes, turnos que empiezan desde las 17 h (incluye los de después de medianoche) |
+| `precio_60_finde`, `precio_90_finde` | Mediana en **finde**: sábado y domingo, a cualquier hora |
 | `canchas_con_turnos`, `canchas_cubiertas` | Canchas de pádel con al menos un turno libre en la muestra |
 | `turnos_muestra` | Cantidad de turnos libres relevados |
 | `rating`, `telefono`, `url_atc` | Datos públicos del club en ATC |
 
 ### `canchas`
 Una fila por cancha de pádel: `court_id`, `club_id`, `cancha`, `cubierta`, `superficie`, `iluminacion`.
+
+### `historico`
+Una foto por relevamiento (`fecha_relevamiento`) con los precios de cada club. También está en `data/historico/clubes_AAAA-MM-DD.csv`. Es la base para analizar la evolución de precios.
 
 ### `turnos`
 Cada turno libre relevado: `club_id`, `court_id`, `fecha_consulta`, `inicio`, `hora`, `duracion`, `precio`, `franja` (`valle` / `pico` / `finde`).
@@ -63,9 +66,19 @@ GROUP BY partido ORDER BY promedio_90 DESC;
 ## Metodología
 
 1. **Descubrimiento.** La web de ATC consume una API JSON pública (`https://atcsports.io/api/v3`). El buscador (`/availability/sportclubs`) devuelve los ~125 clubes más cercanos a un punto. Se lo consultó desde una grilla de puntos cada ~5 km entre (-35,05; -59,10) y (-34,30; -58,10) y se unieron los resultados.
-2. **Turnos.** Para cada club se descargó la disponibilidad completa de varios días (`/availability/sportclubs/{id}?date=`): un sábado y dos días hábiles. Cada turno libre viene con cancha, inicio, duración y precio.
+2. **Turnos.** Para cada club se descargó la disponibilidad completa de varios días (`/availability/sportclubs/{id}?date=`): el sábado, el domingo y dos días hábiles (lunes a jueves) de la semana siguiente. Cada turno libre viene con cancha, inicio, duración y precio.
 3. **Ubicación.** Cada club se asignó a su partido o comuna por punto en polígono, con los límites oficiales del [IGN](https://www.ign.gob.ar/). No se usa la localidad que declara el club porque es texto libre e inconsistente.
 4. **Precio.** Mediana de los turnos de pádel de cada duración. Se descartan valores menores a $1.000 o mayores a $1.000.000.
+5. **Franjas.** *Valle*, *pico* y *finde* son una definición propia, ATC no las usa. El corte de las 17 h sale de los datos. Se comparó cada turno de día hábil con el precio habitual de su club:
+
+   | Hora de inicio (lun a vie, 90 min) | Clubes que cobran más que su precio habitual | Recargo típico |
+   |---|---|---|
+   | 8 a 15 h | 1–9% | 0% |
+   | 16 h | 37% | 0% |
+   | 17 h | 55% | 11% |
+   | 18 a 22 h | 55–62% | 11–20% |
+
+   Cada club tiene su propio horario, así que el corte fijo es una aproximación.
 
 ### Limitaciones
 - Solo incluye clubes que publican en ATC. Hay canchas que se reservan por WhatsApp u otras plataformas y no aparecen.
@@ -82,14 +95,20 @@ pip install -r requirements.txt
 ```
 
 ```bash
-python scraper/scrape_atc.py --fechas 2026-12-19 2026-12-21 2026-12-22
+python scraper/scrape_atc.py --limpiar
 ```
 
 ```bash
 python scraper/build_db.py
 ```
 
-ATC solo muestra turnos hasta 6 días hacia adelante, así que las fechas tienen que caer en esa ventana. El scraper hace requests secuenciales con pausa y se puede cortar y retomar. Una corrida completa tarda alrededor de 30 minutos.
+Sin `--fechas`, el scraper elige solo las fechas dentro de la ventana de 6 días que muestra ATC. Hace requests secuenciales con pausa y, sin `--limpiar`, retoma donde quedó si se corta. Una corrida completa tarda alrededor de 30 minutos.
+
+## Actualización automática
+
+`.github/workflows/actualizar-datos.yml` repite el relevamiento **todos los miércoles a las 10:23 (hora argentina)**, rearma la base, guarda la foto en `data/historico/` y hace commit. GitHub Pages republica el mapa solo. También se puede correr a mano desde **Actions → Actualizar datos → Run workflow**.
+
+Si una corrida falla en más del 20% de las consultas, no se actualiza nada y el workflow queda en rojo. GitHub avisa por mail.
 
 ## Publicar el mapa
 
@@ -104,4 +123,4 @@ python -m http.server -d docs 8000
 - Datos de clubes y precios: [ATC Sports](https://atcsports.com.ar), información pública de su plataforma. Este proyecto no está afiliado a ATC.
 - Límites de partidos y comunas: Instituto Geográfico Nacional.
 - Mapa base: © [CARTO](https://carto.com/attributions), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Librería: [MapLibre GL JS](https://maplibre.org/).
-- Proyecto de investigación sin fines comerciales. El código se publica bajo licencia MIT.
+- Proyecto de investigación sin fines comerciales de [nicolasmaibarra-code](https://github.com/nicolasmaibarra-code). El código se publica bajo licencia MIT.

@@ -5,8 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pádel en el AMBA</title>
 <meta name="description" content="Mapa interactivo de precios de canchas de pádel en CABA y el conurbano bonaerense, a partir de los turnos publicados en ATC Sports.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_AR">
+<meta property="og:url" content="https://nicolasmaibarra-code.github.io/padel-amba/">
 <meta property="og:title" content="¿Cuánto sale una cancha de pádel en el AMBA?">
-<meta property="og:description" content="Precios de turnos de 60 y 90 minutos en clubes de CABA y los 24 partidos del conurbano.">
+<meta property="og:description" content="Mapa interactivo con los precios de turnos de 60 y 90 minutos en más de 200 clubes de CABA y el conurbano, por zona y horario.">
+<meta property="og:image" content="https://nicolasmaibarra-code.github.io/padel-amba/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mapa del AMBA con los clubes de pádel coloreados según el precio del turno">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://nicolasmaibarra-code.github.io/padel-amba/og.png">
 <meta name="theme-color" content="#0c1424">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -57,6 +66,9 @@ h2{font:600 13px/1.3 var(--text);color:var(--ink-2);margin:22px 0 10px}
 .seg button:disabled{opacity:.35;cursor:not-allowed}
 .ctrl{display:grid;gap:8px;margin-bottom:12px}
 .ctrl label{font-size:13px;color:var(--ink-3)}
+.fdesc{font-size:13px;color:var(--ink-2);margin:-2px 0 0;min-height:1.5em}
+.stamp{font-size:13px;color:var(--ink-3);margin:-8px 0 18px}
+.rank .nm small{color:var(--ink-3);font-size:12px;margin-left:4px}
 
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 4px}
 .kpi{background:var(--panel-2);border-radius:12px;padding:12px 12px 10px}
@@ -160,6 +172,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <p class="kicker"><span class="ball" aria-hidden="true"></span>Pádel en CABA y el conurbano</p>
     <h1>¿Cuánto sale una <em>cancha de pádel</em>?</h1>
     <p class="lede" id="lede">Precios de los turnos publicados en ATC Sports.</p>
+    <p class="stamp" id="stamp"></p>
 
     <div class="ctrl">
       <label id="l-dur">Duración del turno</label>
@@ -169,13 +182,14 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
       </div>
     </div>
     <div class="ctrl">
-      <label id="l-fr">Franja (solo 90 min)</label>
-      <div class="seg" role="group" aria-labelledby="l-fr" id="franja">
-        <button data-v="" aria-pressed="true">Todas</button>
-        <button data-v="valle" aria-pressed="false">Valle</button>
-        <button data-v="pico" aria-pressed="false">Pico</button>
-        <button data-v="finde" aria-pressed="false">Finde</button>
+      <label id="l-fr">Día y horario</label>
+      <div class="seg" role="group" aria-labelledby="l-fr" aria-describedby="fdesc" id="franja">
+        <button data-v="" aria-pressed="true">Todos</button>
+        <button data-v="valle" aria-pressed="false" title="Lunes a viernes, antes de las 17 h">Valle</button>
+        <button data-v="pico" aria-pressed="false" title="Lunes a viernes, desde las 17 h">Pico</button>
+        <button data-v="finde" aria-pressed="false" title="Sábado y domingo, todo el día">Finde</button>
       </div>
+      <p class="fdesc" id="fdesc"></p>
     </div>
     <div class="ctrl">
       <label id="l-view">Ver por</label>
@@ -204,7 +218,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <div class="rank" id="rank-top"></div>
     <h2>Más baratos</h2>
     <div class="rank" id="rank-low"></div>
-    <p class="foot" style="margin-top:6px">Mediana por partido o comuna con al menos 3 clubes con precio. Tocá uno para ir al mapa.</p>
+    <p class="foot" style="margin-top:6px">Mediana de los clubes de cada partido o comuna; entre paréntesis, cuántos clubes con precio hay. Solo zonas con 3 o más. Tocá una para ir al mapa.</p>
 
     <h2>Buscar un club</h2>
     <div class="search">
@@ -221,6 +235,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
       Límites: IGN. Mapa base: © <a href="https://carto.com/attributions" rel="noopener">CARTO</a>, © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>.
       <a href="#" id="open-about">Cómo se hizo</a>.
     </p>
+    <p class="foot">Proyecto de <a href="https://github.com/nicolasmaibarra-code" rel="noopener">nicolasmaibarra-code</a> · <a href="https://github.com/nicolasmaibarra-code/padel-amba" rel="noopener">código y datos en GitHub</a>. Sin afiliación con ATC.</p>
   </div>
 </aside>
 
@@ -240,12 +255,15 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   <div class="dlg-b about">
     <p>Los datos salen de la API pública que usa la web de <a href="https://atcsports.com.ar" rel="noopener">ATC Sports</a>, la plataforma de reservas de canchas. Se recorrió una grilla de puntos cada ~5 km sobre el AMBA para encontrar todos los clubes con pádel, y para cada uno se descargaron los turnos libres de <span id="a-fechas">varios días</span>.</p>
     <h3>Qué precio se muestra</h3>
-    <p>Para cada club, la <strong>mediana</strong> del precio de todos los turnos libres de 60 o 90 minutos en canchas de pádel. Los clubes cobran distinto según la hora, el día y la cancha (cubierta o no), por eso también se informan el mínimo, el máximo y la mediana por franja:</p>
+    <p>Para cada club, la <strong>mediana</strong> del precio de todos los turnos libres de 60 o 90 minutos en canchas de pádel. Los clubes cobran distinto según el día, la hora y la cancha (cubierta o no), así que también se informa la mediana en tres franjas:</p>
     <ul>
-      <li><strong>Valle</strong>: lunes a viernes antes de las 18 h.</li>
-      <li><strong>Pico</strong>: lunes a viernes desde las 18 h.</li>
-      <li><strong>Finde</strong>: sábado.</li>
+      <li><strong>Valle</strong>: lunes a viernes, turnos que empiezan antes de las 17 h.</li>
+      <li><strong>Pico</strong>: lunes a viernes, turnos que empiezan desde las 17 h, incluidos los de después de medianoche.</li>
+      <li><strong>Finde</strong>: sábado y domingo, a cualquier hora.</li>
     </ul>
+    <p>ATC no usa estas categorías: son una definición propia. El corte de las 17 h sale de los datos. Hasta las 15 h casi ningún club cobra más que su precio habitual; a las 16 h ya lo hace un tercio, y desde las 17 h, más de la mitad, con un recargo típico de 10 a 20%. Cada club tiene su propio horario, así que el corte es una aproximación.</p>
+    <h3>Actualización</h3>
+    <p>Un proceso automático (GitHub Actions) repite el relevamiento todas las semanas y guarda cada foto, así que con el tiempo se va armando una serie de precios.</p>
     <h3>Limitaciones</h3>
     <ul>
       <li>Solo aparecen clubes que publican en ATC: no es el universo de canchas del AMBA.</li>
@@ -270,8 +288,16 @@ const quant = (arr, p) => { if (!arr.length) return null; const a = [...arr].sor
 const st = { dur: '90', franja: '', view: 'clubes' };
 let clubes, zonas, meta, breaks = [], map, popup;
 
-const field = () => st.dur === '60' ? 'precio_60' : (st.franja ? 'precio_90_' + st.franja : 'precio_90');
-const label = () => st.dur === '60' ? 'Turno de 60 min' : 'Turno de 90 min' + ({valle:' · valle', pico:' · pico', finde:' · finde'}[st.franja] || '');
+const FRANJAS = {
+  '': 'Todos los días y horarios relevados.',
+  valle: 'Valle: lunes a viernes, turnos que empiezan antes de las 17 h.',
+  pico: 'Pico: lunes a viernes, turnos que empiezan desde las 17 h.',
+  finde: 'Finde: sábado y domingo, a cualquier hora.',
+};
+const field = (dur = st.dur, fr = st.franja) => 'precio_' + dur + (fr ? '_' + fr : '');
+const label = () => 'Turno de ' + st.dur + ' min' + ({valle: ' · valle', pico: ' · pico', finde: ' · finde'}[st.franja] || '');
+const medOf = (f, pred = () => true) => quant(clubes.features.filter(c => pred(c.properties) && c.properties[f] != null).map(c => c.properties[f]), .5);
+const pct = (a, b) => a && b ? Math.round((a / b - 1) * 100) : null;
 const classOf = v => { if (v == null) return -1; let k = 0; while (k < 4 && v > breaks[k]) k++; return k; };
 
 function computeBreaks() {
@@ -313,8 +339,13 @@ function paint() {
   $('#k-n').textContent = vals.length;
   $('#k-med').textContent = fmtK(med);
   $('#k-rng').textContent = vals.length ? fmtK(quant(vals,.1)) + '–' + fmtK(quant(vals,.9)).slice(1) : '–';
-  $('#lede').innerHTML = `Relevamos <strong>${clubes.features.length} clubes</strong> de CABA y el conurbano que publican sus turnos en ATC. ` +
-    (med ? `Un turno de <strong>${st.dur} minutos</strong>${st.franja ? ' en franja ' + st.franja : ''} cuesta <strong>${fmt(med)}</strong> de mediana.` : '');
+  const caba = medOf(f, p => p.area === 'CABA'), conu = medOf(f, p => p.area === 'Conurbano');
+  const dCaba = pct(caba, conu);
+  const dPico = pct(medOf(field(st.dur, 'pico')), medOf(field(st.dur, 'valle')));
+  $('#lede').innerHTML = (med ? `Un turno de <strong>${st.dur} minutos</strong> cuesta <strong>${fmt(med)}</strong> de mediana. ` : '') +
+    (dCaba > 0 ? `En CABA sale <strong>${dCaba}% más</strong> que en el conurbano (${fmtK(caba)} contra ${fmtK(conu)})` : '') +
+    (dPico > 0 && !st.franja ? `, y de lunes a viernes después de las 17 h, <strong>${dPico}% más</strong> que antes.` : '.');
+  $('#fdesc').textContent = FRANJAS[st.franja];
   $('#leg-t').textContent = label();
 
   // Leyenda
@@ -332,12 +363,10 @@ function paint() {
   // Ranking
   const zs = zonas.features.filter(z => z.properties.np >= 3).sort((a,b) => b.properties.med - a.properties.med);
   const maxMed = zs.length ? zs[0].properties.med : 1;
-  const row = z => `<button data-z="${esc(z.properties.nombre)}"><span class="nm">${esc(z.properties.nombre)}</span><span class="bar" style="width:${z.properties.med/maxMed*100}%"></span><span class="v">${fmtK(z.properties.med)}</span></button>`;
+  const row = z => `<button data-z="${esc(z.properties.nombre)}"><span class="nm">${esc(z.properties.nombre)}<small>(${z.properties.np})</small></span><span class="bar" style="width:${z.properties.med/maxMed*100}%"></span><span class="v">${fmtK(z.properties.med)}</span></button>`;
   $('#rank-top').innerHTML = zs.slice(0, 5).map(row).join('');
   $('#rank-low').innerHTML = zs.slice(-5).reverse().map(row).join('');
 
-  // Franja sólo para 90
-  for (const b of document.querySelectorAll('#franja button')) b.disabled = st.dur === '60';
   renderTable();
 }
 
@@ -349,7 +378,8 @@ function popupHtml(p) {
     <h3>${esc(p.nombre)}</h3>
     <p class="addr">${esc(p.direccion)}${loc} · ${zona}</p>
     <div class="prices">${pr(p.precio_60, '60 min', p.precio_60_min, p.precio_60_max)}${pr(p.precio_90, '90 min', p.precio_90_min, p.precio_90_max)}</div>
-    <div class="fr"><div>Valle 90'<b>${fmt(p.precio_90_valle)}</b></div><div>Pico 90'<b>${fmt(p.precio_90_pico)}</b></div><div>Finde 90'<b>${fmt(p.precio_90_finde)}</b></div></div>
+    <div class="fr"><div>Valle · 90 min<b>${fmt(p.precio_90_valle)}</b></div><div>Pico · 90 min<b>${fmt(p.precio_90_pico)}</b></div><div>Finde · 90 min<b>${fmt(p.precio_90_finde)}</b></div></div>
+    <p class="meta" style="margin-top:4px">Valle: lun a vie antes de 17 h. Pico: lun a vie desde 17 h. Finde: sáb y dom.</p>
     <p class="meta">${p.canchas_con_turnos} canchas con turnos · ${p.canchas_cubiertas} cubiertas · ${p.turnos_muestra} turnos relevados</p>
     ${p.url_atc ? `<a class="go" href="${esc(p.url_atc)}" target="_blank" rel="noopener">Ver turnos en ATC</a>` : ''}
   </div>`;
@@ -384,6 +414,8 @@ async function init() {
   [clubes, zonas, meta] = await Promise.all(['data/clubes.geojson', 'data/zonas.geojson', 'data/meta.json'].map(u => fetch(u).then(r => r.json())));
   const fechas = meta.fechas.map(d => new Date(d + 'T12:00').toLocaleDateString('es-AR', {weekday: 'long', day: 'numeric', month: 'long'}));
   $('#a-fechas').textContent = fechas.length > 1 ? fechas.slice(0,-1).join(', ') + ' y ' + fechas.at(-1) + ' de ' + meta.fechas[0].slice(0,4) : fechas[0];
+  const dm = d => new Date(d + 'T12:00').toLocaleDateString('es-AR', {day: 'numeric', month: 'long'});
+  $('#stamp').textContent = `Relevado el ${new Date(meta.scraped_at).toLocaleDateString('es-AR', {day: 'numeric', month: 'long', year: 'numeric'})}, con los turnos del ${dm(meta.fechas[0])} al ${dm(meta.fechas.at(-1))}. Se actualiza cada semana.`;
 
   map = new maplibregl.Map({
     container: 'map', style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
@@ -451,7 +483,6 @@ for (const [id, key] of [['#dur', 'dur'], ['#franja', 'franja'], ['#view', 'view
   $(id).addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     st[key] = b.dataset.v;
-    if (key === 'dur' && st.dur === '60') st.franja = '';
     for (const g of ['#dur', '#franja', '#view']) for (const x of document.querySelectorAll(g + ' button')) x.setAttribute('aria-pressed', x.dataset.v === st[{'#dur':'dur','#franja':'franja','#view':'view'}[g]]);
     paint();
   });

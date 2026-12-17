@@ -8,14 +8,19 @@ Etapas
    (GET /availability/sportclubs/{id}?date=...) y guarda cada turno libre con su precio.
 
 Salida (data/raw/): clubes.json y turnos.jsonl
-Uso: python scraper/scrape_atc.py --fechas 2026-12-19 2026-12-21 2026-12-22
+Uso:
+  python scraper/scrape_atc.py                 # fechas automáticas (sábado, domingo y 2 días hábiles próximos)
+  python scraper/scrape_atc.py --fechas 2026-12-19 2026-12-20 2026-12-21 2026-12-22
+  python scraper/scrape_atc.py --limpiar       # borra data/raw antes de empezar
 """
 import argparse
 import json
 import logging
+import shutil
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -116,13 +121,29 @@ def turnos_club(club_id, fecha):
             }
 
 
+def fechas_automaticas():
+    """ATC muestra turnos hasta 6 días adelante. Toma, dentro de esa ventana, el sábado,
+    el domingo y los dos primeros días de lunes a jueves."""
+    hoy = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
+    ventana = [hoy + timedelta(days=i) for i in range(1, 7)]
+    finde = [d for d in ventana if d.weekday() >= 5]
+    habiles = [d for d in ventana if d.weekday() <= 3][:2]
+    return sorted(d.isoformat() for d in finde + habiles)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--fechas", nargs="+", required=True)
+    ap.add_argument("--fechas", nargs="+", help="AAAA-MM-DD; por defecto, automáticas")
     ap.add_argument("--out", default=str(Path(__file__).resolve().parents[1] / "data" / "raw"))
     ap.add_argument("--skip-discovery", action="store_true")
+    ap.add_argument("--limpiar", action="store_true", help="borra la salida anterior antes de empezar")
     a = ap.parse_args()
-    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    a.fechas = a.fechas or fechas_automaticas()
+    log.info("Fechas a relevar: %s", ", ".join(a.fechas))
+    out = Path(a.out)
+    if a.limpiar and out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True, exist_ok=True)
 
     f_clubes = out / "clubes.json"
     if a.skip_discovery and f_clubes.exists():
@@ -130,8 +151,8 @@ def main():
     else:
         clubes = descubrir(a.fechas[0])
         clubes = {k: v for k, v in clubes.items() if str(PADEL) in [str(s) for s in v.get("sport_ids", [])]}
-        f_clubes.write_text(json.dumps({"scraped_at": datetime.now().isoformat(timespec="seconds"),
-                                        "clubes": clubes}, ensure_ascii=False, indent=1))
+        f_clubes.write_text(json.dumps({"scraped_at": datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).isoformat(timespec="seconds"),
+                                        "fechas": a.fechas, "clubes": clubes}, ensure_ascii=False, indent=1))
     if "clubes" in clubes:
         clubes = clubes["clubes"]
     log.info("Clubes con pádel: %d", len(clubes))
@@ -160,6 +181,8 @@ def main():
             if i % 50 == 0:
                 log.info("Turnos: %d/%d", i, len(tareas))
     log.info("Listo. Errores: %d", errores)
+    if errores > len(tareas) * 0.2:
+        raise SystemExit(f"Demasiados errores ({errores}/{len(tareas)}): no se actualizan los datos")
 
 
 if __name__ == "__main__":
