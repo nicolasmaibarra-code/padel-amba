@@ -4,6 +4,7 @@ El workflow semanal corre este archivo después de cada relevamiento y antes de 
 si ATC cambia su API o el scraping vuelve incompleto, el mapa no se actualiza con datos rotos.
 """
 import json
+import os
 import re
 import sqlite3
 from datetime import date, datetime
@@ -162,6 +163,12 @@ def test_existe_la_foto_historica_del_relevamiento(meta):
 
 @pytest.fixture(scope="module")
 def db():
+    # La base no está en git (se publica en el release "datos"). En el workflow diario se acaba
+    # de generar y estos tests son obligatorios; en un clon nuevo se saltean.
+    if not DB.exists():
+        if os.environ.get("PADEL_EXIGIR_SQLITE"):
+            pytest.fail(f"no se generó {DB}")
+        pytest.skip("la base SQLite se genera con build_db.py o se descarga del release 'datos'")
     with sqlite3.connect(DB) as con:
         yield con
 

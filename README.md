@@ -13,7 +13,7 @@ Relevamiento de precios de canchas de pádel en **CABA y los 24 partidos del con
 
 ```
 data/
-  padel_amba.sqlite          base completa (clubes, canchas, turnos, metadata)
+  historico/                 una foto por relevamiento (CSV)
   clubes_padel_amba.csv      una fila por club, lista para analizar
   geo/departamentos_amba.geojson   límites de partidos y comunas (IGN)
 docs/                         sitio estático del mapa (GitHub Pages)
@@ -22,7 +22,7 @@ docs/                         sitio estático del mapa (GitHub Pages)
 scraper/
   scrape_atc.py               descarga clubes y turnos desde la API de ATC
   build_db.py                 limpia, ubica cada club en su partido y arma las salidas
-tests/                        100 tests: scraper, pipeline, calidad de datos y mapa
+tests/                        104 tests: scraper, pipeline, calidad de datos y mapa
 ```
 
 ## Diccionario de datos
@@ -70,7 +70,7 @@ GROUP BY partido ORDER BY promedio_90 DESC;
 ## Metodología
 
 1. **Descubrimiento.** La web de ATC consume una API JSON pública (`https://atcsports.io/api/v3`). El buscador (`/availability/sportclubs`) devuelve los ~125 clubes más cercanos a un punto. Se lo consultó desde una grilla de puntos cada ~5 km entre (-35,05; -59,10) y (-34,30; -58,10) y se unieron los resultados.
-2. **Turnos.** Para cada club se descargó la disponibilidad completa de varios días (`/availability/sportclubs/{id}?date=`): el sábado, el domingo y dos días hábiles (lunes a jueves) de la semana siguiente. Cada turno libre viene con cancha, inicio, duración y precio.
+2. **Turnos.** Para cada club se descargó la disponibilidad completa de varios días (`/availability/sportclubs/{id}?date=`): el sábado, el domingo y dos días hábiles (lunes a jueves) dentro de los 6 días que muestra ATC. Cada turno libre viene con cancha, inicio, duración y precio.
 3. **Ubicación.** Cada club se asignó a su partido o comuna por punto en polígono, con los límites oficiales del [IGN](https://www.ign.gob.ar/). No se usa la localidad que declara el club porque es texto libre e inconsistente.
 4. **Precio.** Mediana de los turnos de pádel de cada duración. Se descartan valores menores a $1.000 o mayores a $1.000.000.
 5. **Franjas.** *Valle*, *pico* y *finde* son una definición propia, ATC no las usa. El corte de las 17 h sale de los datos. Se comparó cada turno de día hábil con el precio habitual de su club:
@@ -129,15 +129,19 @@ Corren en GitHub Actions en cada push. Ninguno llama a la API de ATC: las respue
 | `test_scraper.py` | geohash contra valores de referencia (incluido el que devuelve ATC), fechas elegidas para cada día de la semana, reintentos ante 429/5xx y cortes de red, parseo de la respuesta de la API |
 | `test_build_db.py` | corre el pipeline completo sobre 7 clubes sintéticos con casos borde: corte de las 17 h, turnos después de medianoche, fin de semana, precios absurdos, canchas de tenis, clubes sin turnos, fuera del AMBA o sin coordenadas, nombres con acentos y HTML, histórico acumulado |
 | `test_datos_publicados.py` | calidad de los datos reales: esquema, ids únicos, coordenadas, precios en rango, 90 min ≥ 60 min, franjas bien asignadas, consistencia entre CSV, GeoJSON, SQLite y `meta.json` |
-| `test_mapa_web.py` | el mapa en Chromium: carga sin errores de JavaScript, controles, buscador, ficha del club, tabla ordenable, vista en celular sin scroll horizontal, aviso si fallan los datos y que un nombre con HTML no ejecute código |
+| `test_mapa_web.py` | el mapa en Chromium: carga sin errores de JavaScript, controles, buscador, filtro por partido, comuna o barrio, ficha del club, tabla ordenable, vista en celular sin scroll horizontal, aviso si fallan los datos y que un nombre con HTML no ejecute código |
 
-`test_datos_publicados.py` además funciona como control de calidad del workflow semanal: si el relevamiento viene incompleto, no se publica.
+`test_datos_publicados.py` además funciona como control de calidad del workflow diario: si el relevamiento viene incompleto, no se publica.
 
 Para correr solo lo rápido, sin navegador: `python -m pytest -m "not web"`.
 
 ## Actualización automática
 
-`.github/workflows/actualizar-datos.yml` repite el relevamiento **todos los miércoles a las 10:23 (hora argentina)**, rearma la base, guarda la foto en `data/historico/` y hace commit. GitHub Pages republica el mapa solo. También se puede correr a mano desde **Actions → Actualizar datos → Run workflow**.
+`.github/workflows/actualizar-datos.yml` repite el relevamiento **todos los días a las 6:17 (hora argentina)**, rearma la base, guarda la foto en `data/historico/` y hace commit. GitHub Pages republica el mapa solo.
+
+La base SQLite completa (clubes, canchas, turnos, metadata e histórico, ~7 MB) no se guarda en git para no inflar el repo: se publica como archivo del release [`datos`](https://github.com/nicolasmaibarra-code/padel-amba/releases/tag/datos) y se reemplaza en cada corrida. Descarga directa: [padel_amba.sqlite](https://github.com/nicolasmaibarra-code/padel-amba/releases/download/datos/padel_amba.sqlite). Si corrés el pipeline localmente, `build_db.py` la genera en `data/`.
+
+También se puede correr a mano desde **Actions → Actualizar datos → Run workflow**.
 
 Si una corrida falla en más del 20% de las consultas, o si los datos nuevos no pasan `tests/test_datos_publicados.py`, no se actualiza nada y el workflow queda en rojo. GitHub avisa por mail.
 

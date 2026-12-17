@@ -47,7 +47,7 @@ button,input,select{font:inherit;color:inherit}
 .maplibregl-ctrl-group button span{filter:invert(1) brightness(.85)}
 
 /* Panel */
-.panel{position:fixed;z-index:2;top:16px;left:16px;bottom:16px;width:392px;
+.panel{position:fixed;z-index:2;top:16px;left:16px;max-height:calc(100vh - 32px);width:392px;
   display:flex;flex-direction:column;background:rgba(16,27,49,.94);backdrop-filter:blur(10px);
   border:1px solid var(--line);border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.45);overflow:hidden}
 .scroll-y{overflow-y:auto;padding:24px 24px 18px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
@@ -105,6 +105,34 @@ h2{font:600 13px/1.3 var(--text);color:var(--ink-2);margin:22px 0 10px}
 .search li small{color:var(--ink-3);margin-left:6px}
 .search li[aria-selected=true],.search li:hover{background:var(--line)}
 
+.search label{display:block;font-size:13px;color:var(--ink-3);margin-bottom:6px}
+.search li.z{display:flex;justify-content:space-between;gap:8px}
+.search li.z b{font-weight:600}
+.search li .tag{font-size:11.5px;color:var(--ink-3);border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap;align-self:center}
+.search li.sep{padding:6px 10px 2px;font-size:11.5px;color:var(--ink-3);cursor:default;background:none!important;text-transform:uppercase;letter-spacing:.06em}
+
+.zona{margin-top:12px;background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px}
+.zona-h{display:flex;gap:10px;align-items:flex-start}
+.zona-h div{flex:1}
+.zona-h b{display:block;font:700 24px/1.05 var(--display)}
+.zona-h span{font-size:13px;color:var(--ink-2)}
+.zona .x{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-width:44px;min-height:40px;cursor:pointer;font-size:13px;color:var(--ink-2)}
+.zlist{list-style:none;margin:10px 0 8px;padding:0;max-height:260px;overflow:auto;display:grid;gap:2px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.zlist button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:14px}
+.zlist button:hover,.zlist button:focus-visible{background:var(--line)}
+.zlist .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zlist .nm small{display:block;color:var(--ink-3);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.zlist .v{font-variant-numeric:tabular-nums;font-weight:600}
+.zlist .v.na{color:var(--ink-3);font-weight:400;font-size:12.5px}
+
+.mas{margin-top:20px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-bottom:4px}
+.mas[open]{padding-bottom:16px}
+.mas summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:48px;cursor:pointer;font-weight:600;font-size:14px;color:var(--ink)}
+.mas summary::-webkit-details-marker{display:none}
+.mas summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--ink-2);border-bottom:2px solid var(--ink-2);transform:rotate(45deg);margin:0 6px 4px 0;transition:transform .2s}
+.mas[open] summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.mas summary small{display:block;font-weight:400;color:var(--ink-3);font-size:12.5px}
+
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
 .btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);cursor:pointer;font-weight:500;font-size:14px;text-decoration:none;color:var(--ink)}
 .btn:hover{border-color:var(--ink-3)}
@@ -147,13 +175,17 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .loading{position:fixed;inset:0;display:grid;place-items:center;z-index:9;background:var(--bg);font:600 20px var(--display);color:var(--ink-2);transition:opacity .4s}
 
 @media (max-width:760px){
-  .panel{top:auto;left:0;right:0;bottom:0;width:auto;border-radius:20px 20px 0 0;max-height:48vh;transition:max-height .25s ease;padding-bottom:env(safe-area-inset-bottom,0px)}
-  .panel.open{max-height:88vh}
+  .panel{top:auto;left:0;right:0;bottom:0;width:auto;border-radius:20px 20px 0 0;max-height:140px;transition:max-height .25s ease;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .panel:not(.open):not(.mid) .scroll-y{overflow:hidden}
+  .panel.open{max-height:85vh}
+  .panel.mid{max-height:52vh}
+  .panel.mid .scroll-y{overflow-y:auto}
+  .kicker{display:none}
   .handle{display:block;border:0;background:transparent;padding:10px 0 2px;cursor:pointer;width:100%}
   .handle i{display:block;margin:auto;width:44px;height:5px;border-radius:3px;background:var(--line)}
   .scroll-y{padding:8px 18px 18px}
-  h1{font-size:32px}
-  .maplibregl-ctrl-bottom-right{bottom:48vh}
+  h1{font-size:26px;margin-bottom:10px}
+  .maplibregl-ctrl-bottom-right{bottom:140px}
   table{font-size:13px}
   .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
   .stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:9em;white-space:normal;text-align:start}
@@ -171,6 +203,17 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   <div class="scroll-y">
     <p class="kicker"><span class="ball" aria-hidden="true"></span>Pádel en CABA y el conurbano</p>
     <h1>¿Cuánto sale una <em>cancha de pádel</em>?</h1>
+    <div class="search">
+      <label for="q">Buscar un club, partido, comuna o barrio</label>
+      <input id="q" type="search" placeholder="Ej.: Moreno, Palermo, Gioco" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="q-list">
+      <ul id="q-list" role="listbox" hidden></ul>
+    </div>
+    <section class="zona" id="zona" hidden aria-live="polite">
+      <div class="zona-h"><div><b id="z-nom"></b><span id="z-sub"></span></div><button class="x" id="z-clear" aria-label="Quitar el filtro de zona">Quitar</button></div>
+      <ol class="zlist" id="z-list"></ol>
+      <button class="btn" id="z-table" style="width:100%">Ver la zona en la tabla</button>
+    </section>
+
     <p class="lede" id="lede">Precios de los turnos publicados en ATC Sports.</p>
     <p class="stamp" id="stamp"></p>
 
@@ -199,16 +242,18 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
       </div>
     </div>
 
+    <h2 id="leg-t">Precio del turno</h2>
+    <div class="legend" id="legend"></div>
+    <div class="ticks" id="ticks"></div>
+    <div class="nodata"><i></i>Sin precio publicado en las fechas relevadas</div>
+
+    <details class="mas" id="mas">
+      <summary><span>Estadísticas y ranking<small>Distribución de precios y zonas más caras y más baratas</small></span></summary>
     <div class="kpis">
       <div class="kpi"><b id="k-n">–</b><span>clubes con precio</span></div>
       <div class="kpi hero"><b id="k-med">–</b><span>mediana</span></div>
       <div class="kpi"><b id="k-rng">–</b><span>8 de cada 10 clubes</span></div>
     </div>
-
-    <h2 id="leg-t">Precio del turno</h2>
-    <div class="legend" id="legend"></div>
-    <div class="ticks" id="ticks"></div>
-    <div class="nodata"><i></i>Sin precio publicado en las fechas relevadas</div>
 
     <h2>Cuántos clubes cobran cada precio</h2>
     <div class="hist" id="hist" aria-label="Histograma de precios"></div>
@@ -218,15 +263,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <div class="rank" id="rank-top"></div>
     <h2>Más baratos</h2>
     <div class="rank" id="rank-low"></div>
-    <p class="foot" style="margin-top:6px">Mediana de los clubes de cada partido del conurbano o comuna de CABA; entre paréntesis, cuántos clubes con precio hay. Solo zonas con 3 o más. Tocá una para ir al mapa.</p>
+    <p class="foot" style="margin-top:6px">Mediana de los clubes de cada partido del conurbano o comuna de CABA; entre paréntesis, cuántos clubes con precio hay. Solo zonas con 3 o más. Tocá una para ver sus clubes.</p>
 
-    <h2>Buscar un club</h2>
-    <div class="search">
-      <input id="q" type="search" placeholder="Nombre del club o localidad" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="q-list">
-      <ul id="q-list" role="listbox" hidden></ul>
-    </div>
-
-    <div class="actions">
+    </details>
+    <div class="actions" style="margin-top:4px">
       <button class="btn" id="open-table">Ver tabla</button>
       <a class="btn" href="data/clubes_padel_amba.csv" download>Descargar CSV</a>
     </div>
@@ -263,7 +303,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     </ul>
     <p>ATC no usa estas categorías: son una definición propia. El corte de las 17 h sale de los datos. Hasta las 15 h casi ningún club cobra más que su precio habitual; a las 16 h ya lo hace un tercio, y desde las 17 h, más de la mitad, con un recargo típico de 10 a 20%. Cada club tiene su propio horario, así que el corte es una aproximación.</p>
     <h3>Actualización</h3>
-    <p>Un proceso automático (GitHub Actions) repite el relevamiento todas las semanas y guarda cada foto, así que con el tiempo se va armando una serie de precios.</p>
+    <p>Un proceso automático (GitHub Actions) repite el relevamiento todos los días y guarda cada foto, así que con el tiempo se va armando una serie de precios.</p>
     <h3>Limitaciones</h3>
     <ul>
       <li>Solo aparecen clubes que publican en ATC: no es el universo de canchas del AMBA.</li>
@@ -285,7 +325,17 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const fmt = n => n == null ? '–' : '$' + Math.round(n).toLocaleString('es-AR');
 const fmtK = n => n == null ? '–' : '$' + (n/1000).toLocaleString('es-AR', {maximumFractionDigits: n < 100000 ? 0 : 0}) + 'k';
 const quant = (arr, p) => { if (!arr.length) return null; const a = [...arr].sort((x,y)=>x-y); const i = (a.length-1)*p, lo = Math.floor(i), hi = Math.ceil(i); return a[lo] + (a[hi]-a[lo])*(i-lo); };
-const st = { dur: '90', franja: '', view: 'clubes' };
+const st = { dur: '90', franja: '', view: 'clubes', zona: null };
+// Barrios de cada comuna (Ley 1777), para poder buscar "Palermo" o "Belgrano"
+const BARRIOS = {1: 'Retiro, San Nicolás, Puerto Madero, San Telmo, Monserrat, Constitución', 2: 'Recoleta',
+  3: 'Balvanera, San Cristóbal', 4: 'La Boca, Barracas, Parque Patricios, Nueva Pompeya', 5: 'Almagro, Boedo',
+  6: 'Caballito', 7: 'Flores, Parque Chacabuco', 8: 'Villa Soldati, Villa Riachuelo, Villa Lugano',
+  9: 'Liniers, Mataderos, Parque Avellaneda', 10: 'Villa Real, Monte Castro, Versalles, Floresta, Vélez Sarsfield, Villa Luro',
+  11: 'Villa General Mitre, Villa Devoto, Villa del Parque, Villa Santa Rita', 12: 'Coghlan, Saavedra, Villa Urquiza, Villa Pueyrredón',
+  13: 'Núñez, Belgrano, Colegiales', 14: 'Palermo', 15: 'Chacarita, Villa Crespo, La Paternal, Villa Ortúzar, Agronomía, Parque Chas'};
+const barriosDe = nombre => { const m = /Comuna (\d+)$/.exec(nombre); return m ? BARRIOS[+m[1]] || '' : ''; };
+const zonaCorta = nombre => nombre.replace('CABA · ', '');
+const zonaLarga = nombre => { const b = barriosDe(nombre); return zonaCorta(nombre) + (b ? ' · ' + b : ''); };
 let clubes, zonas, meta, breaks = [], map, popup;
 
 const FRANJAS = {
@@ -331,8 +381,10 @@ function paint() {
   if (map.getSource('clubes')) { map.getSource('clubes').setData(clubes); map.getSource('zonas').setData(zonas); }
   const isZ = st.view === 'zonas';
   map.setLayoutProperty('zonas-fill', 'visibility', isZ ? 'visible' : 'none');
-  map.setPaintProperty('clubes-pt', 'circle-opacity', isZ ? 0.35 : 1);
-  map.setPaintProperty('clubes-pt', 'circle-stroke-opacity', isZ ? 0.2 : 1);
+  const op = (dentro, fuera) => st.zona ? ['case', ['==', ['get', 'zona'], st.zona], dentro, fuera] : dentro;
+  map.setPaintProperty('clubes-pt', 'circle-opacity', op(isZ ? 0.35 : 1, 0.12));
+  map.setPaintProperty('clubes-pt', 'circle-stroke-opacity', op(isZ ? 0.2 : 1, 0.08));
+  map.setFilter('zona-sel', ['==', ['get', 'nombre'], st.zona || '']);
 
   // KPIs
   const med = quant(vals, .5);
@@ -367,8 +419,41 @@ function paint() {
   $('#rank-top').innerHTML = zs.slice(0, 5).map(row).join('');
   $('#rank-low').innerHTML = zs.slice(-5).reverse().map(row).join('');
 
+  renderZona();
   renderTable();
 }
+
+// Filtro por zona (partido o comuna)
+function clubesDe(nombre) { return clubes.features.filter(c => c.properties.zona === nombre); }
+function renderZona() {
+  const box = $('#zona');
+  $('#lede').hidden = !!st.zona;
+  if (!st.zona) { box.hidden = true; return; }
+  const f = field(), lista = clubesDe(st.zona)
+    .sort((a, b) => { const x = a.properties[f], y = b.properties[f]; if (x == null) return 1; if (y == null) return -1; return x - y || a.properties.nombre.localeCompare(b.properties.nombre); });
+  const con = lista.map(c => c.properties[f]).filter(v => v != null);
+  box.hidden = false;
+  $('#z-nom').textContent = zonaCorta(st.zona);
+  const b = barriosDe(st.zona);
+  $('#z-sub').textContent = `${lista.length} ${lista.length === 1 ? 'club' : 'clubes'}` +
+    (con.length ? ` · mediana ${fmt(quant(con, .5))} (${label().toLowerCase()})` : ' · sin precios en esta franja') + (b ? ` · ${b}` : '');
+  $('#z-list').innerHTML = lista.length ? lista.map((c, i) => { const p = c.properties, v = p[f];
+    return `<li><button data-i="${i}"><span class="nm">${esc(p.nombre)}<small>${esc(p.direccion || p.localidad_atc || '')}</small></span><span class="v${v == null ? ' na' : ''}">${v == null ? 'sin precio' : fmt(v)}</span></button></li>`; }).join('')
+    : '<li style="color:var(--ink-3);font-size:14px;padding:6px 8px">No hay clubes de ATC relevados en esta zona.</li>';
+  $('#z-list').onclick = e => { const bt = e.target.closest('button[data-i]'); if (!bt) return; const c = lista[+bt.dataset.i];
+    if (innerWidth <= 760) $('#panel').classList.remove('open');
+    map.flyTo({center: c.geometry.coordinates, zoom: 14.5, padding: pad()}); openClub(c.properties, c.geometry.coordinates); };
+}
+function selectZona(nombre, {volar = true} = {}) {
+  const z = zonas.features.find(z => z.properties.nombre === nombre); if (!z) return;
+  st.zona = nombre; popup?.remove();
+  $('#q').value = zonaCorta(nombre);
+  hits = []; drawHits();
+  paint();
+  if (innerWidth <= 760) { $('#panel').classList.remove('open'); $('#panel').classList.add('mid'); $('#q').blur(); }
+  if (volar) map.fitBounds(bboxOf(z.geometry), {padding: pad(), maxZoom: 13.5});
+}
+function clearZona() { st.zona = null; $('#q').value = ''; $('#panel').classList.remove('mid'); paint(); }
 
 function popupHtml(p) {
   const pr = (v, l, mn, mx) => `<div class="pr"><b>${fmt(v)}</b><span>${l}${mn != null && mx != null && mn !== mx ? ` · ${fmtK(mn)} a ${fmtK(mx)}` : ''}</span></div>`;
@@ -395,16 +480,17 @@ function bboxOf(geom) {
   const walk = c => typeof c[0] === 'number' ? (b = [Math.min(b[0],c[0]), Math.min(b[1],c[1]), Math.max(b[2],c[0]), Math.max(b[3],c[1])]) : c.forEach(walk);
   walk(geom.coordinates); return [[b[0], b[1]], [b[2], b[3]]];
 }
-const pad = () => innerWidth > 760 ? {top: 40, bottom: 40, left: 440, right: 40} : {top: 30, bottom: innerHeight*0.5, left: 20, right: 20};
+const pad = () => innerWidth > 760 ? {top: 40, bottom: 40, left: 440, right: 40} : {top: 30, bottom: ($('#panel').classList.contains('open') ? innerHeight * .85 : $('#panel').classList.contains('mid') ? innerHeight * .52 : 140) + 16, left: 20, right: 20};
 
 // Tabla
 const COLS = [['nombre','Club'],['zona','Partido / comuna'],['precio_60','60 min','n'],['precio_90','90 min','n'],['precio_90_valle','Valle 90','n'],['precio_90_pico','Pico 90','n'],['precio_90_finde','Finde 90','n'],['canchas_con_turnos','Canchas','n']];
 let sortK = 'precio_90', sortD = -1;
 function renderTable() {
   if (!$('#dlg-table').open) return;
-  const q = $('#t-q').value.trim().toLowerCase();
+  const q = $('#t-q').value.trim();
+  const esZona = (zonas.features.map(z => norm(z.properties.nombre)).find(n => n === norm(q) || n === 'caba · ' + norm(q))) || null;
   const rows = clubes.features.map(f => ({...f.properties, zona: f.properties.comuna ? 'CABA · ' + f.properties.comuna : f.properties.partido}))
-    .filter(r => !q || (r.nombre + ' ' + r.zona + ' ' + r.localidad_atc).toLowerCase().includes(q))
+    .filter(r => !q || (esZona ? norm(r.zona) === esZona : norm(r.nombre + ' ' + r.zona + ' ' + r.localidad_atc + ' ' + barriosDe(r.zona)).includes(norm(q))))
     .sort((a, b) => { const x = a[sortK], y = b[sortK]; if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * sortD; });
   $('#tbl').innerHTML = `<thead><tr>${COLS.map(([k,l,n]) => `<th class="${n||''}" data-k="${k}" tabindex="0" ${k===sortK?`aria-sort="${sortD>0?'ascending':'descending'}"`:''}>${l}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(r => `<tr>${COLS.map(([k,l,n]) => `<td class="${n||''}" data-l="${l}">${n && k.startsWith('precio') ? fmt(r[k]) : esc(r[k])}</td>`).join('')}</tr>`).join('')}</tbody>`;
@@ -412,12 +498,13 @@ function renderTable() {
 
 async function init() {
   [clubes, zonas, meta] = await Promise.all(['data/clubes.geojson', 'data/zonas.geojson', 'data/meta.json'].map(u => fetch(u).then(r => r.json())));
+  for (const c of clubes.features) c.properties.zona = c.properties.comuna ? 'CABA · ' + c.properties.comuna : c.properties.partido;
   const fechas = meta.fechas.map(d => new Date(d + 'T12:00').toLocaleDateString('es-AR', {weekday: 'long', day: 'numeric', month: 'long'}));
   $('#a-fechas').textContent = fechas.length > 1 ? fechas.slice(0,-1).join(', ') + ' y ' + fechas.at(-1) + ' de ' + meta.fechas[0].slice(0,4) : fechas[0];
   const [d0, d1] = [meta.fechas[0], meta.fechas.at(-1)].map(d => new Date(d + 'T12:00'));
   const mes = d => d.toLocaleDateString('es-AR', {month: 'long'});
   const rango = mes(d0) === mes(d1) ? `del ${d0.getDate()} al ${d1.getDate()} de ${mes(d1)}` : `del ${d0.getDate()} de ${mes(d0)} al ${d1.getDate()} de ${mes(d1)}`;
-  $('#stamp').textContent = `Relevado el ${new Date(meta.scraped_at).toLocaleDateString('es-AR', {day: 'numeric', month: 'long', year: 'numeric'})}, con los turnos ${rango}. Se actualiza cada semana.`;
+  $('#stamp').textContent = `Relevado el ${new Date(meta.scraped_at).toLocaleDateString('es-AR', {day: 'numeric', month: 'long', year: 'numeric'})}, con los turnos ${rango}. Se actualiza todos los días.`;
 
   map = new maplibregl.Map({
     container: 'map', style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
@@ -442,6 +529,8 @@ async function init() {
     map.addLayer({id: 'zonas-fill', type: 'fill', source: 'zonas', layout: {visibility: 'none'},
       paint: {'fill-color': colorK, 'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.85, 0.62]}}, firstSym);
     map.addLayer({id: 'zonas-line', type: 'line', source: 'zonas', paint: {'line-color': '#3a5082', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.5, 13, 1.2]}}, firstSym);
+    map.addLayer({id: 'zona-sel', type: 'line', source: 'zonas', filter: ['==', ['get', 'nombre'], ''],
+      paint: {'line-color': '#d9f23c', 'line-width': 2.5}}, firstSym);
     map.addLayer({id: 'clubes-pt', type: 'circle', source: 'clubes',
       paint: {
         'circle-color': colorK,
@@ -475,7 +564,7 @@ async function init() {
     });
     map.on('click', 'zonas-fill', e => {
       if (map.queryRenderedFeatures(e.point, {layers: ['clubes-pt']}).length) return;
-      map.fitBounds(bboxOf(e.features[0].geometry), {padding: pad(), maxZoom: 13.5});
+      selectZona(e.features[0].properties.nombre);
     });
   });
 }
@@ -491,8 +580,7 @@ for (const [id, key] of [['#dur', 'dur'], ['#franja', 'franja'], ['#view', 'view
 }
 for (const id of ['#rank-top', '#rank-low']) $(id).addEventListener('click', e => {
   const b = e.target.closest('button[data-z]'); if (!b) return;
-  const z = zonas.features.find(z => z.properties.nombre === b.dataset.z);
-  map.fitBounds(bboxOf(z.geometry), {padding: pad(), maxZoom: 13.5});
+  selectZona(b.dataset.z);
 });
 $('#hist').addEventListener('mousemove', e => {
   const d = e.target.closest('[data-tip]'); const tip = $('#tip');
@@ -501,23 +589,41 @@ $('#hist').addEventListener('mousemove', e => {
 });
 $('#hist').addEventListener('mouseleave', () => $('#tip').hidden = true);
 
-// Buscador
+// Buscador: zonas (partidos, comunas, barrios) y clubes
 let hits = [], sel = -1;
 function drawHits() {
   const ul = $('#q-list');
   ul.hidden = !hits.length; $('#q').setAttribute('aria-expanded', !!hits.length);
-  ul.innerHTML = hits.map((f, i) => `<li role="option" data-i="${i}" aria-selected="${i === sel}">${esc(f.properties.nombre)}<small>${esc(f.properties.comuna ? 'CABA' : f.properties.partido)}</small></li>`).join('');
+  let html = '', tipo = null;
+  hits.forEach((h, i) => {
+    if (h.t !== tipo) { tipo = h.t; html += `<li class="sep" role="presentation">${h.t === 'z' ? 'Zonas' : 'Clubes'}</li>`; }
+    const p = h.f.properties;
+    html += h.t === 'z'
+      ? `<li role="option" class="z" data-i="${i}" aria-selected="${i === sel}"><span><b>${esc(zonaCorta(p.nombre))}</b>${barriosDe(p.nombre) ? `<small>${esc(barriosDe(p.nombre))}</small>` : ''}</span><span class="tag">${p.tipo === 'Comuna' ? 'CABA' : 'Partido'} · ${p.n ?? 0} ${p.n === 1 ? 'club' : 'clubes'}</span></li>`
+      : `<li role="option" data-i="${i}" aria-selected="${i === sel}">${esc(p.nombre)}<small>${esc(p.comuna ? 'CABA · ' + p.comuna : p.partido)}</small></li>`;
+  });
+  ul.innerHTML = html;
 }
 function pick(i) {
-  const f = hits[i]; if (!f) return;
+  const h = hits[i]; if (!h) return;
+  if (h.t === 'z') return selectZona(h.f.properties.nombre);
+  const f = h.f;
   hits = []; drawHits(); $('#q').value = f.properties.nombre;
   if (innerWidth <= 760) $('#panel').classList.remove('open');
   map.flyTo({center: f.geometry.coordinates, zoom: 14.5, padding: pad()});
   openClub(f.properties, f.geometry.coordinates);
 }
+$('#q').addEventListener('focus', () => { if (innerWidth <= 760) { $('#panel').classList.remove('mid'); $('#panel').classList.add('open'); } });
 $('#q').addEventListener('input', e => {
   const q = norm(e.target.value.trim()); sel = -1;
-  hits = q.length < 2 ? [] : clubes.features.filter(f => norm(f.properties.nombre + ' ' + f.properties.partido + ' ' + f.properties.localidad_atc + ' ' + f.properties.direccion).includes(q)).slice(0, 8);
+  if (!q && st.zona) clearZona();
+  if (q.length < 2) { hits = []; return drawHits(); }
+  const zs = zonas.features.filter(z => norm(zonaLarga(z.properties.nombre)).includes(q))
+    .sort((a, b) => norm(zonaCorta(a.properties.nombre)).indexOf(q) - norm(zonaCorta(b.properties.nombre)).indexOf(q) || b.properties.n - a.properties.n)
+    .slice(0, 4).map(f => ({t: 'z', f}));
+  const cs = clubes.features.filter(f => norm(f.properties.nombre + ' ' + f.properties.partido + ' ' + f.properties.localidad_atc + ' ' + f.properties.direccion).includes(q))
+    .slice(0, 8).map(f => ({t: 'c', f}));
+  hits = [...zs, ...cs];
   drawHits();
 });
 $('#q').addEventListener('keydown', e => {
@@ -526,7 +632,9 @@ $('#q').addEventListener('keydown', e => {
   if (e.key === 'Enter') pick(Math.max(0, sel));
   if (e.key === 'Escape') { hits = []; drawHits(); }
 });
-$('#q-list').addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); pick(+li.dataset.i); } });
+$('#q-list').addEventListener('mousedown', e => { const li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); pick(+li.dataset.i); } });
+$('#z-clear').onclick = () => { clearZona(); $('#q').focus(); };
+$('#z-table').onclick = () => { $('#t-q').value = st.zona; $('#dlg-table').showModal(); renderTable(); };
 
 // Diálogos
 $('#open-table').onclick = () => { $('#dlg-table').showModal(); renderTable(); };
@@ -536,7 +644,7 @@ $('#tbl').addEventListener('click', e => { const th = e.target.closest('th'); if
 $('#tbl').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('th')) e.target.click(); });
 $('#open-about').onclick = e => { e.preventDefault(); $('#dlg-about').showModal(); };
 $('#a-close').onclick = () => $('#dlg-about').close();
-$('#handle').onclick = () => $('#panel').classList.toggle('open');
+$('#handle').onclick = () => { const pn = $('#panel'), abierto = pn.classList.contains('open') || pn.classList.contains('mid'); pn.classList.remove('mid'); pn.classList.toggle('open', !abierto); };
 
 init().catch(err => { $('#loading').textContent = 'No se pudieron cargar los datos.'; console.error(err); });
 }
