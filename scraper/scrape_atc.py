@@ -121,10 +121,10 @@ def turnos_club(club_id, fecha):
             }
 
 
-def fechas_automaticas():
+def fechas_automaticas(hoy=None):
     """ATC muestra turnos hasta 6 días adelante. Toma, dentro de esa ventana, el sábado,
     el domingo y los dos primeros días de lunes a jueves."""
-    hoy = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
+    hoy = hoy or datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
     ventana = [hoy + timedelta(days=i) for i in range(1, 7)]
     finde = [d for d in ventana if d.weekday() >= 5]
     habiles = [d for d in ventana if d.weekday() <= 3][:2]

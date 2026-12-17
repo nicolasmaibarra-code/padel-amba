@@ -1,5 +1,8 @@
 # ¿Cuánto sale una cancha de pádel en el AMBA?
 
+[![Tests](https://github.com/nicolasmaibarra-code/padel-amba/actions/workflows/tests.yml/badge.svg)](https://github.com/nicolasmaibarra-code/padel-amba/actions/workflows/tests.yml)
+[![Actualizar datos](https://github.com/nicolasmaibarra-code/padel-amba/actions/workflows/actualizar-datos.yml/badge.svg)](https://github.com/nicolasmaibarra-code/padel-amba/actions/workflows/actualizar-datos.yml)
+
 Relevamiento de precios de canchas de pádel en **CABA y los 24 partidos del conurbano bonaerense**, a partir de los turnos que los clubes publican en [ATC Sports](https://atcsports.com.ar), con un mapa interactivo para explorarlos.
 
 **[Ver el mapa →](https://nicolasmaibarra-code.github.io/padel-amba/)**
@@ -19,6 +22,7 @@ docs/                         sitio estático del mapa (GitHub Pages)
 scraper/
   scrape_atc.py               descarga clubes y turnos desde la API de ATC
   build_db.py                 limpia, ubica cada club en su partido y arma las salidas
+tests/                        100 tests: scraper, pipeline, calidad de datos y mapa
 ```
 
 ## Diccionario de datos
@@ -104,11 +108,38 @@ python scraper/build_db.py
 
 Sin `--fechas`, el scraper elige solo las fechas dentro de la ventana de 6 días que muestra ATC. Hace requests secuenciales con pausa y, sin `--limpiar`, retoma donde quedó si se corta. Una corrida completa tarda alrededor de 30 minutos.
 
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+```
+
+```bash
+python -m playwright install chromium
+```
+
+```bash
+python -m pytest
+```
+
+Corren en GitHub Actions en cada push. Ninguno llama a la API de ATC: las respuestas se simulan.
+
+| Archivo | Qué controla |
+|---|---|
+| `test_scraper.py` | geohash contra valores de referencia (incluido el que devuelve ATC), fechas elegidas para cada día de la semana, reintentos ante 429/5xx y cortes de red, parseo de la respuesta de la API |
+| `test_build_db.py` | corre el pipeline completo sobre 7 clubes sintéticos con casos borde: corte de las 17 h, turnos después de medianoche, fin de semana, precios absurdos, canchas de tenis, clubes sin turnos, fuera del AMBA o sin coordenadas, nombres con acentos y HTML, histórico acumulado |
+| `test_datos_publicados.py` | calidad de los datos reales: esquema, ids únicos, coordenadas, precios en rango, 90 min ≥ 60 min, franjas bien asignadas, consistencia entre CSV, GeoJSON, SQLite y `meta.json` |
+| `test_mapa_web.py` | el mapa en Chromium: carga sin errores de JavaScript, controles, buscador, ficha del club, tabla ordenable, vista en celular sin scroll horizontal, aviso si fallan los datos y que un nombre con HTML no ejecute código |
+
+`test_datos_publicados.py` además funciona como control de calidad del workflow semanal: si el relevamiento viene incompleto, no se publica.
+
+Para correr solo lo rápido, sin navegador: `python -m pytest -m "not web"`.
+
 ## Actualización automática
 
 `.github/workflows/actualizar-datos.yml` repite el relevamiento **todos los miércoles a las 10:23 (hora argentina)**, rearma la base, guarda la foto en `data/historico/` y hace commit. GitHub Pages republica el mapa solo. También se puede correr a mano desde **Actions → Actualizar datos → Run workflow**.
 
-Si una corrida falla en más del 20% de las consultas, no se actualiza nada y el workflow queda en rojo. GitHub avisa por mail.
+Si una corrida falla en más del 20% de las consultas, o si los datos nuevos no pasan `tests/test_datos_publicados.py`, no se actualiza nada y el workflow queda en rojo. GitHub avisa por mail.
 
 ## Publicar el mapa
 

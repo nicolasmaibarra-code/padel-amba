@@ -27,13 +27,17 @@ jobs:
           cache: pip
 
       - name: Instalar dependencias
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.txt pytest
 
       - name: Relevar turnos en ATC
         run: python scraper/scrape_atc.py --limpiar
 
       - name: Armar base y archivos del mapa
         run: python scraper/build_db.py
+
+      # Si el relevamiento vino incompleto o raro, el workflow falla acá y no se publica nada.
+      - name: Controlar calidad de los datos
+        run: python -m pytest tests/test_datos_publicados.py -v
 
       - name: Guardar cambios
         run: |

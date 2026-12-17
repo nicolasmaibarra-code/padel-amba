@@ -51,8 +51,8 @@ def corredor(partido):
     return None
 
 
-def cargar_zonas():
-    fc = json.loads(GEO.read_text())
+def cargar_zonas(geo=GEO):
+    fc = json.loads(Path(geo).read_text())
     zonas = []
     for f in fc["features"]:
         p = f["properties"]
@@ -74,24 +74,39 @@ def q(vals, fn):
     return round(fn(vals)) if vals else None
 
 
-def main():
-    meta = json.loads((RAW / "clubes.json").read_text())
-    clubes_raw = meta["clubes"]
-    turnos = [json.loads(l) for l in (RAW / "turnos.jsonl").open()]
-    zonas = cargar_zonas()
+def asignar_franjas(t):
+    """Agrega las columnas hora y franja (valle / pico / finde) a un DataFrame de turnos.
 
-    # ---------------- turnos (solo canchas de pádel) ----------------
-    t = pd.DataFrame(turnos)
-    t = t[t["sport_ids"].map(lambda s: PADEL in s)].copy()
+    La franja depende del día consultado: un turno que empieza a las 00:30 pertenece a la
+    noche del día consultado (de lunes a viernes, pico).
+    """
+    t = t.copy()
     t["inicio_dt"] = pd.to_datetime(t["inicio"].str[:16])
     t["hora"] = t["inicio_dt"].dt.strftime("%H:%M")
     hora_num = t["inicio_dt"].dt.hour + t["inicio_dt"].dt.minute / 60
     hora_num = hora_num.where(hora_num >= 6, hora_num + 24)      # madrugada = noche anterior
-    fecha_dt = pd.to_datetime(t["fecha_consulta"])
-    t["finde"] = fecha_dt.dt.dayofweek >= 5
+    finde = pd.to_datetime(t["fecha_consulta"]).dt.dayofweek >= 5
     t["franja"] = "valle"
-    t.loc[(~t["finde"]) & (hora_num >= HORA_PICO), "franja"] = "pico"
-    t.loc[t["finde"], "franja"] = "finde"
+    t.loc[(~finde) & (hora_num >= HORA_PICO), "franja"] = "pico"
+    t.loc[finde, "franja"] = "finde"
+    return t
+
+
+def main(root=ROOT, geo=GEO):
+    """Procesa data/raw/ dentro de `root` y escribe la base, los CSV y los archivos del mapa."""
+    root = Path(root)
+    raw = root / "data" / "raw"
+    meta = json.loads((raw / "clubes.json").read_text())
+    clubes_raw = meta["clubes"]
+    turnos = [json.loads(l) for l in (raw / "turnos.jsonl").open() if l.strip()]
+    if not turnos:
+        raise SystemExit("turnos.jsonl está vacío: no hay datos para procesar")
+    zonas = cargar_zonas(geo)
+
+    # ---------------- turnos (solo canchas de pádel) ----------------
+    t = pd.DataFrame(turnos)
+    t = t[t["sport_ids"].map(lambda s: PADEL in s)]
+    t = asignar_franjas(t)
     t = t[(t["precio"] > 1000) & (t["precio"] < 1_000_000)]       # descarta valores absurdos
 
     # ---------------- clubes ----------------
@@ -162,10 +177,10 @@ def main():
                      "precio", "franja"]].merge(clubes[["club_id"]], on="club_id"))
 
     # ---------------- histórico: una foto por relevamiento ----------------
-    data = ROOT / "data"
+    data = root / "data"
     fecha_rel = meta["scraped_at"][:10]
     hist_dir = data / "historico"
-    hist_dir.mkdir(exist_ok=True)
+    hist_dir.mkdir(parents=True, exist_ok=True)
     foto = clubes[["club_id", "nombre", "partido", "comuna", "area", "precio_60", "precio_90",
                    "precio_90_valle", "precio_90_pico", "precio_90_finde", "turnos_muestra"]].copy()
     foto.insert(0, "fecha_relevamiento", fecha_rel)
@@ -194,12 +209,12 @@ def main():
         con.execute("CREATE INDEX ix_turnos_club ON turnos(club_id)")
         con.execute("CREATE INDEX ix_canchas_club ON canchas(club_id)")
     clubes.drop(columns=["logo_url"]).to_csv(data / "clubes_padel_amba.csv", index=False, encoding="utf-8-sig")
-    (ROOT / "docs" / "data").mkdir(parents=True, exist_ok=True)
-    clubes.drop(columns=["logo_url"]).to_csv(ROOT / "docs" / "data" / "clubes_padel_amba.csv", index=False, encoding="utf-8-sig")
+    (root / "docs" / "data").mkdir(parents=True, exist_ok=True)
+    clubes.drop(columns=["logo_url"]).to_csv(root / "docs" / "data" / "clubes_padel_amba.csv", index=False, encoding="utf-8-sig")
 
     # GeoJSON para el mapa: CABA + conurbano (24 partidos)
     web = clubes[clubes["area"].isin(["CABA", "Conurbano"])]
-    docs = ROOT / "docs" / "data"
+    docs = root / "docs" / "data"
     docs.mkdir(parents=True, exist_ok=True)
     feats = []
     for r in web.to_dict("records"):
