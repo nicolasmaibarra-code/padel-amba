@@ -36,6 +36,11 @@ jobs:
       - name: Armar base y archivos del mapa
         run: python scraper/build_db.py
 
+      # Canchas que no están en ATC, desde OpenStreetMap. Si Overpass no responde se mantiene el archivo anterior.
+      - name: Sumar canchas fuera de ATC (OpenStreetMap)
+        continue-on-error: true
+        run: python scraper/osm_canchas.py
+
       # Si el relevamiento vino incompleto o raro, el workflow falla acá y no se publica nada.
       - name: Controlar calidad de los datos
         env:

@@ -1,6 +1,6 @@
 """Controles de calidad sobre los datos que están publicados en el repo.
 
-El workflow semanal corre este archivo después de cada relevamiento y antes de commitear:
+El workflow diario corre este archivo después de cada relevamiento y antes de commitear:
 si ATC cambia su API o el scraping vuelve incompleto, el mapa no se actualiza con datos rotos.
 """
 import json
@@ -152,6 +152,42 @@ def test_meta_es_consistente(meta, geo):
     relevado = datetime.fromisoformat(meta["scraped_at"]).date()
     assert all(relevado <= f for f in fechas), "se muestrean turnos futuros"
     assert meta["relevamientos"][-1]["fecha"] == relevado.isoformat()
+
+
+@pytest.fixture(scope="module")
+def otras():
+    return json.loads((DOCS / "data" / "otras_canchas.geojson").read_text())
+
+
+def test_canchas_fuera_de_atc_tienen_lo_que_usa_el_mapa(otras):
+    assert 10 <= len(otras["features"]) <= 1000
+    ids = [f["properties"]["id"] for f in otras["features"]]
+    ninguno(sorted({i for i in ids if ids.count(i) > 1}), "ids de OSM repetidos")
+    for f in otras["features"]:
+        p = f["properties"]
+        assert f["geometry"]["type"] == "Point"
+        assert re.fullmatch(r"(node|way|relation)/\d+", p["id"])
+        assert p["osm_url"] == f"https://www.openstreetmap.org/{p['id']}"
+        assert p["nombre"] or (p["canchas"] or 0) >= 2
+        assert "precio_90" not in p
+
+
+def test_canchas_fuera_de_atc_caen_en_caba_o_el_conurbano(otras, zonas):
+    nombres = {z["properties"]["nombre"] for z in zonas["features"]}
+    malos = [f["properties"] for f in otras["features"]
+             if (f"CABA · {f['properties']['comuna']}" if f["properties"]["comuna"] else f["properties"]["partido"])
+             not in nombres
+             or (f["properties"]["partido"] == "CABA") != bool(f["properties"]["comuna"])]
+    ninguno(malos, "canchas fuera de ATC con zona inválida")
+
+
+def test_canchas_fuera_de_atc_no_repiten_clubes_de_atc(otras, geo):
+    import osm_canchas
+    clubes = [(*f["geometry"]["coordinates"][::-1], f["properties"]["nombre"]) for f in geo["features"]]
+    repetidas = [f["properties"] for f in otras["features"]
+                 if osm_canchas.es_de_atc({"lat": f["geometry"]["coordinates"][1], "lng": f["geometry"]["coordinates"][0],
+                                           "nombre": f["properties"]["nombre"]}, clubes)]
+    ninguno(repetidas, "canchas de OSM que ya están en ATC")
 
 
 def test_existe_la_foto_historica_del_relevamiento(meta):

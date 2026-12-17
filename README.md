@@ -3,7 +3,7 @@
 [![Tests](https://github.com/nicolasmaibarra-code/padel-amba/actions/workflows/tests.yml/badge.svg)](https://github.com/nicolasmaibarra-code/padel-amba/actions/workflows/tests.yml)
 [![Actualizar datos](https://github.com/nicolasmaibarra-code/padel-amba/actions/workflows/actualizar-datos.yml/badge.svg)](https://github.com/nicolasmaibarra-code/padel-amba/actions/workflows/actualizar-datos.yml)
 
-Relevamiento de precios de canchas de pádel en **CABA y los 24 partidos del conurbano bonaerense**, a partir de los turnos que los clubes publican en [ATC Sports](https://atcsports.com.ar), con un mapa interactivo para explorarlos.
+Relevamiento de precios de canchas de pádel en **CABA y los 24 partidos del conurbano bonaerense**, a partir de los turnos que los clubes publican en [ATC Sports](https://atcsports.com.ar), con un mapa interactivo para explorarlos. El mapa también marca, sin precio, las canchas que figuran en [OpenStreetMap](https://www.openstreetmap.org) y no usan ATC.
 
 **[Ver el mapa →](https://nicolasmaibarra-code.github.io/padel-amba/)**
 
@@ -22,7 +22,8 @@ docs/                         sitio estático del mapa (GitHub Pages)
 scraper/
   scrape_atc.py               descarga clubes y turnos desde la API de ATC
   build_db.py                 limpia, ubica cada club en su partido y arma las salidas
-tests/                        104 tests: scraper, pipeline, calidad de datos y mapa
+  osm_canchas.py              canchas fuera de ATC desde OpenStreetMap (sin precio)
+tests/                        125 tests: scraper, pipeline, calidad de datos y mapa
 ```
 
 ## Diccionario de datos
@@ -83,9 +84,10 @@ GROUP BY partido ORDER BY promedio_90 DESC;
    | 18 a 22 h | 55–62% | 11–20% |
 
    Cada club tiene su propio horario, así que el corte fijo es una aproximación.
+6. **Canchas fuera de ATC.** Se consulta [Overpass](https://wiki.openstreetmap.org/wiki/Overpass_API) por todo lo etiquetado `sport=padel` en el AMBA. Las canchas a menos de 120 m se agrupan en un sitio. Se descartan los sitios a menos de 250 m de un club de ATC, o con el mismo nombre a menos de 1,5 km, y las canchas sueltas sin nombre (suelen ser de casas o countries). Quedan en `docs/data/otras_canchas.geojson`, sin precio, con un link para buscarlas en Google Maps.
 
 ### Limitaciones
-- Solo incluye clubes que publican en ATC. Hay canchas que se reservan por WhatsApp u otras plataformas y no aparecen.
+- Los precios son solo de clubes que publican en ATC. Las canchas de OpenStreetMap completan el mapa pero dependen de lo que cargan voluntarios: faltan muchas y puede haber alguna que ya cerró.
 - El precio se observa en los turnos **libres**. Un club totalmente reservado en las fechas relevadas queda sin precio, y si los turnos caros se agotan primero, la mediana puede quedar sesgada hacia abajo.
 - Algunos clubes ofrecen ciertas duraciones solo en algunos horarios (por ejemplo, 60 y 120 pero no 90 a las 19 h).
 - Los precios son en pesos corrientes a la fecha del relevamiento (ver tabla `metadata`).
@@ -104,6 +106,10 @@ python scraper/scrape_atc.py --limpiar
 
 ```bash
 python scraper/build_db.py
+```
+
+```bash
+python scraper/osm_canchas.py
 ```
 
 Sin `--fechas`, el scraper elige solo las fechas dentro de la ventana de 6 días que muestra ATC. Hace requests secuenciales con pausa y, sin `--limpiar`, retoma donde quedó si se corta. Una corrida completa tarda alrededor de 30 minutos.
@@ -128,8 +134,9 @@ Corren en GitHub Actions en cada push. Ninguno llama a la API de ATC: las respue
 |---|---|
 | `test_scraper.py` | geohash contra valores de referencia (incluido el que devuelve ATC), fechas elegidas para cada día de la semana, reintentos ante 429/5xx y cortes de red, parseo de la respuesta de la API |
 | `test_build_db.py` | corre el pipeline completo sobre 7 clubes sintéticos con casos borde: corte de las 17 h, turnos después de medianoche, fin de semana, precios absurdos, canchas de tenis, clubes sin turnos, fuera del AMBA o sin coordenadas, nombres con acentos y HTML, histórico acumulado |
-| `test_datos_publicados.py` | calidad de los datos reales: esquema, ids únicos, coordenadas, precios en rango, 90 min ≥ 60 min, franjas bien asignadas, consistencia entre CSV, GeoJSON, SQLite y `meta.json` |
-| `test_mapa_web.py` | el mapa en Chromium: carga sin errores de JavaScript, controles, buscador, filtro por partido, comuna o barrio, ficha del club, tabla ordenable, vista en celular sin scroll horizontal, aviso si fallan los datos y que un nombre con HTML no ejecute código |
+| `test_osm_canchas.py` | canchas de OpenStreetMap con respuestas de Overpass simuladas: agrupar canchas vecinas, descartar las que ya están en ATC (por distancia o por nombre), fuera del área o sueltas sin nombre, y mantener el archivo anterior si Overpass no responde |
+| `test_datos_publicados.py` | calidad de los datos reales: esquema, ids únicos, coordenadas, precios en rango, 90 min ≥ 60 min, franjas bien asignadas, consistencia entre CSV, GeoJSON, SQLite y `meta.json`, y que las canchas de OSM caigan en CABA o el conurbano sin repetir clubes de ATC |
+| `test_mapa_web.py` | el mapa en Chromium: carga sin errores de JavaScript, controles, buscador, filtro por partido, comuna o barrio, ficha del club, tabla ordenable, canchas fuera de ATC (leyenda, ficha, lista por zona), vista en celular sin scroll horizontal y con la ficha entera en pantalla, aviso si fallan los datos y que un nombre con HTML no ejecute código |
 
 `test_datos_publicados.py` además funciona como control de calidad del workflow diario: si el relevamiento viene incompleto, no se publica.
 
@@ -137,7 +144,7 @@ Para correr solo lo rápido, sin navegador: `python -m pytest -m "not web"`.
 
 ## Actualización automática
 
-`.github/workflows/actualizar-datos.yml` repite el relevamiento **todos los días a las 6:17 (hora argentina)**, rearma la base, guarda la foto en `data/historico/` y hace commit. GitHub Pages republica el mapa solo.
+`.github/workflows/actualizar-datos.yml` repite el relevamiento **todos los días a las 6:17 (hora argentina)**, rearma la base, actualiza las canchas de OpenStreetMap, guarda la foto en `data/historico/` y hace commit. GitHub Pages republica el mapa solo.
 
 La base SQLite completa (clubes, canchas, turnos, metadata e histórico, ~7 MB) no se guarda en git para no inflar el repo: se publica como archivo del release [`datos`](https://github.com/nicolasmaibarra-code/padel-amba/releases/tag/datos) y se reemplaza en cada corrida. Descarga directa: [padel_amba.sqlite](https://github.com/nicolasmaibarra-code/padel-amba/releases/download/datos/padel_amba.sqlite). Si corrés el pipeline localmente, `build_db.py` la genera en `data/`.
 
@@ -157,5 +164,6 @@ python -m http.server -d docs 8000
 
 - Datos de clubes y precios: [ATC Sports](https://atcsports.com.ar), información pública de su plataforma. Este proyecto no está afiliado a ATC.
 - Límites de partidos y comunas: Instituto Geográfico Nacional.
+- Canchas fuera de ATC: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), licencia ODbL.
 - Mapa base: © [CARTO](https://carto.com/attributions), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Librería: [MapLibre GL JS](https://maplibre.org/).
 - Proyecto de investigación sin fines comerciales de [nicolasmaibarra-code](https://github.com/nicolasmaibarra-code). El código se publica bajo licencia MIT.
