@@ -2,7 +2,7 @@
 
 Relevamiento de precios de canchas de pádel en **CABA y los 24 partidos del conurbano bonaerense**, a partir de los turnos que los clubes publican en [ATC Sports](https://atcsports.com.ar), con un mapa interactivo para explorarlos.
 
-**Mapa:** se publica con GitHub Pages desde la carpeta `docs/` (ver [Publicar el mapa](#publicar-el-mapa)).
+**[Ver el mapa →](https://nicolasmaibarra-code.github.io/padel-amba/)**
 
 ![Vista del mapa](docs/preview.png)
 
